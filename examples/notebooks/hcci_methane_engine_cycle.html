@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homogeneous charge compression ignition of methane · OneSimulation</title>
+<meta name="description" content="A lean methane-air charge is compressed by a slider-crank piston and auto-ignites near the top dead centre; the 53 species and 325 reactions of GRI-Mech 3.0 are solved in one well-stirred volume. A free OneSimulation example notebook and Python script to download.">
+<link rel="canonical" href="https://johmey.github.io/OneSimulation-Showcase/examples/notebooks/hcci_methane_engine_cycle.html">
+<meta property="og:title" content="Homogeneous charge compression ignition of methane · OneSimulation">
+<meta property="og:description" content="A lean methane-air charge is compressed by a slider-crank piston and auto-ignites near the top dead centre; the 53 species and 325 reactions of GRI-Mech 3.0 are solved in one well-stirred volume. A free OneSimulation example notebook and Python script to download.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="../../assets/site.css">
+<script>window.MathJax={tex:{inlineMath:[["\\(","\\)"]],displayMath:[["\\[","\\]"]]}};</script><script defer src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-chtml.min.js"></script>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="../../index.html">OneSimulation <span>docs</span></a>
+<div class="search"><input id="q" type="search" placeholder="Search the docs" aria-label="Search the documentation" autocomplete="off"><div id="results" role="listbox"></div></div>
+<a class="top-link" href="https://onesimulation.onrender.com/">Website</a>
+<a class="top-link" href="../../books.html">Free books</a>
+<span class="top-actions"><a class="button small" href="https://johmey.gumroad.com/l/onesimulation-runtime-abo?section=subscribe">Plans on Gumroad</a></span>
+</header>
+<div class="layout">
+<details class="menu"><summary>Menu</summary><nav class="side" aria-label="Documentation"><a class="" href="../../index.html">Overview</a><a class="" href="../../quickstart.html">Quickstart</a><a class="" href="../../examples/index.html">Physics modules</a><p class="group">Guide</p><p class="part">Start here</p><a class="" href="../../guide/how-to-use-this-guide.html"><span class="num"></span> How to use this guide</a><p class="part">Part I · From model to notebook</p><a class="" href="../../guide/1-set-up-the-notebook.html"><span class="num">1</span> Set up the notebook</a><a class="" href="../../guide/2-transient-radiation-and-vibration.html"><span class="num">2</span> Transient radiation and vibration</a><a class="" href="../../guide/3-three-spatial-studies.html"><span class="num">3</span> Three spatial studies</a><a class="" href="../../guide/4-read-visualize-and-export-results.html"><span class="num">4</span> Read, visualize and export results</a><p class="part">Part II · Physics model selection</p><a class="" href="../../guide/5-build-a-first-case-in-each-physics-package/index.html"><span class="num">5</span> Build a first case in each physics package</a><a class="" href="../../guide/6-worked-physics-and-service-recipes/index.html"><span class="num">6</span> Worked physics and service recipes</a><p class="part">Part III · Select and combine numerical methods</p><a class="" href="../../guide/7-numerical-configuration-and-spatial-operators.html"><span class="num">7</span> Numerical configuration and spatial operators</a><a class="" href="../../guide/8-solvers-time-integration-and-coupled-fields.html"><span class="num">8</span> Solvers, time integration and coupled fields</a><a class="" href="../../guide/9-worked-numerical-comparisons/index.html"><span class="num">9</span> Worked numerical comparisons</a><a class="" href="../../guide/10-executable-numerical-recipes/index.html"><span class="num">10</span> Executable numerical recipes</a><a class="" href="../../guide/11-define-and-solve-your-own-equation.html"><span class="num">11</span> Define and solve your own equation</a><a class="" href="../../guide/12-diagnose-a-notebook-result.html"><span class="num">12</span> Diagnose a notebook result</a><a class="" href="../../guide/13-coverage-and-navigation-by-symbol/index.html"><span class="num">13</span> Coverage and navigation by symbol</a><p class="part">API reference</p><a class="" href="../../reference/a-physics-api-reference/index.html"><span class="num">A</span> Physics API reference</a><a class="" href="../../reference/b-numerical-api-reference/index.html"><span class="num">B</span> Numerical API reference</a><a class="" href="../../reference/c-exposed-operator-and-service-namespaces/index.html"><span class="num">C</span> Exposed operator and service namespaces</a><p class="group">Terms</p><a class="" href="../../plans.html">Licence and terms</a><a class="" href="../../verification.html">Verification</a><p class="group">On the website</p><a class="" href="https://onesimulation.onrender.com/">OneSimulation website</a><a class="" href="https://onesimulation.onrender.com/blog/">Example library</a><a class="" href="https://onesimulation.onrender.com/tutorials/sod-shock-tube/">One model, every method</a><a class="" href="https://onesimulation.onrender.com/tutorials/">Tutorials</a><a class="" href="https://onesimulation.onrender.com/tutorials/numerical-lab/">Lab course and exercises</a></nav></details>
+<div class="side-wrap"><nav class="side" aria-label="Documentation"><a class="" href="../../index.html">Overview</a><a class="" href="../../quickstart.html">Quickstart</a><a class="" href="../../examples/index.html">Physics modules</a><p class="group">Guide</p><p class="part">Start here</p><a class="" href="../../guide/how-to-use-this-guide.html"><span class="num"></span> How to use this guide</a><p class="part">Part I · From model to notebook</p><a class="" href="../../guide/1-set-up-the-notebook.html"><span class="num">1</span> Set up the notebook</a><a class="" href="../../guide/2-transient-radiation-and-vibration.html"><span class="num">2</span> Transient radiation and vibration</a><a class="" href="../../guide/3-three-spatial-studies.html"><span class="num">3</span> Three spatial studies</a><a class="" href="../../guide/4-read-visualize-and-export-results.html"><span class="num">4</span> Read, visualize and export results</a><p class="part">Part II · Physics model selection</p><a class="" href="../../guide/5-build-a-first-case-in-each-physics-package/index.html"><span class="num">5</span> Build a first case in each physics package</a><a class="" href="../../guide/6-worked-physics-and-service-recipes/index.html"><span class="num">6</span> Worked physics and service recipes</a><p class="part">Part III · Select and combine numerical methods</p><a class="" href="../../guide/7-numerical-configuration-and-spatial-operators.html"><span class="num">7</span> Numerical configuration and spatial operators</a><a class="" href="../../guide/8-solvers-time-integration-and-coupled-fields.html"><span class="num">8</span> Solvers, time integration and coupled fields</a><a class="" href="../../guide/9-worked-numerical-comparisons/index.html"><span class="num">9</span> Worked numerical comparisons</a><a class="" href="../../guide/10-executable-numerical-recipes/index.html"><span class="num">10</span> Executable numerical recipes</a><a class="" href="../../guide/11-define-and-solve-your-own-equation.html"><span class="num">11</span> Define and solve your own equation</a><a class="" href="../../guide/12-diagnose-a-notebook-result.html"><span class="num">12</span> Diagnose a notebook result</a><a class="" href="../../guide/13-coverage-and-navigation-by-symbol/index.html"><span class="num">13</span> Coverage and navigation by symbol</a><p class="part">API reference</p><a class="" href="../../reference/a-physics-api-reference/index.html"><span class="num">A</span> Physics API reference</a><a class="" href="../../reference/b-numerical-api-reference/index.html"><span class="num">B</span> Numerical API reference</a><a class="" href="../../reference/c-exposed-operator-and-service-namespaces/index.html"><span class="num">C</span> Exposed operator and service namespaces</a><p class="group">Terms</p><a class="" href="../../plans.html">Licence and terms</a><a class="" href="../../verification.html">Verification</a><p class="group">On the website</p><a class="" href="https://onesimulation.onrender.com/">OneSimulation website</a><a class="" href="https://onesimulation.onrender.com/blog/">Example library</a><a class="" href="https://onesimulation.onrender.com/tutorials/sod-shock-tube/">One model, every method</a><a class="" href="https://onesimulation.onrender.com/tutorials/">Tutorials</a><a class="" href="https://onesimulation.onrender.com/tutorials/numerical-lab/">Lab course and exercises</a></nav></div>
+<main id="content"><p class="crumbs"><a href="../../index.html">Docs</a> › <a href="../../examples/index.html">Examples</a> › Homogeneous charge compression ignition of methane</p><p class="eyebrow">Reaction kinetics · 0D</p><h1>Homogeneous charge compression ignition of methane</h1><p class="lead">A lean methane-air charge is compressed by a slider-crank piston and auto-ignites near the top dead centre; the 53 species and 325 reactions of GRI-Mech 3.0 are solved in one well-stirred volume.</p><div class="chips"><span>GRI-Mech 3.0</span><span>Moving volume</span><span>Adaptive BDF2</span><span>Ignition delay</span></div><p class="note"><strong>Run locally with OneSimulation.</strong> The example downloads are free. Running them requires an activated runtime. OneSimulation 1.0 · CPython 3.13 on macOS (Apple Silicon), Ubuntu 22.04 (x86-64), and Windows x64. <a href="../../quickstart.html#need">Installation and activation</a> · <a href="../../plans.html">View pilot plans</a>. <a href="../../verification.html#scope">Scope of the reference checks</a>.</p><div class="button-row"><a class="button" href="../../notebooks/hcci_methane_engine_cycle.ipynb" download>Download the notebook (.ipynb)</a><a class="button light" href="../../notebooks/hcci_methane_engine_cycle.py" download>Download the script (.py)</a><a class="button light" href="../../notebooks/hcci_methane_engine_cycle.json" download>Download the data file (.json)</a></div><figure><a href="../../figures/library/hcci_methane_engine_cycle.png" aria-label="Open result plot for Homogeneous charge compression ignition of methane at full size" style="display:inline-block;max-width:100%;cursor:zoom-in"><img loading="lazy" src="../../figures/library/hcci_methane_engine_cycle.png" alt="Homogeneous charge compression ignition of methane"></a><figcaption>Homogeneous charge compression ignition of methane. Run the notebook to produce its own figures.</figcaption></figure><h2 id="what">What it computes</h2><p>OneSimulation reads the mechanism with its thermodynamic polynomials from a data file that comes with the notebook, prescribes the cylinder volume from the crank geometry, and integrates species and temperature with the second-order BDF method with an adaptive step, a Newton method and the analytic Jacobian.</p><h2 id="checks">What it checks</h2><p>Against a moving-wall reactor of the Cantera library the peak pressure is 113.65 against 113.52 bar and the peak temperature 2520.9 against 2520.8 K, the ignition follows 0.02 ms later (19.274 against 19.250 ms), and the pressure, temperature and methane fraction agree at thirteen times; the ratios of the amounts of C, H, O and N stay constant to 2e-14.</p><h2 id="notebook">The notebook</h2><p class="muted">The complete notebook, cell by cell. Run it to produce the figures and the comparison printout.</p><div class="notebook"><div class="nb-md"><p>In a homogeneous charge compression ignition (HCCI) engine a premixed charge is compressed until it ignites everywhere at once. The ignition time follows from the chemistry alone: it depends on the temperature history of the charge, and the temperature in turn rises with the heat of the reactions. The cylinder is modelled as one well-stirred, adiabatic reactor of volume <span class="math">\(V(t)\)</span> set by the slider-crank kinematics. With the concentrations <span class="math">\(c_i\)</span> of the <span class="math">\(N=53\)</span> species of GRI-Mech 3.0, the molar internal energies <span class="math">\(u_i(T)\)</span> and heat capacities <span class="math">\(c_{v,i}(T)\)</span> of the ideal-gas mixture,</p>
+<div class="math display">\[\frac{\mathrm d(Vc_i)}{\mathrm dt}=V\,\dot\omega_i(c,T),\qquad
+  \sum_i Vc_i\,c_{v,i}\,\frac{\mathrm dT}{\mathrm dt}=-p\,\frac{\mathrm dV}{\mathrm dt}-\sum_i u_i\,V\dot\omega_i,\qquad p=RT\sum_ic_i .\]</div>
+<p><strong>Setup.</strong> Bore 130 mm, stroke 160 mm, connecting rod 269.3 mm, compression ratio 15, 1500 rpm, so that one revolution takes 40 ms and the top dead centre is reached after 20 ms. The charge is methane and air (21 % O<span class="math">\(_2\)</span>, 79 % N<span class="math">\(_2\)</span>) at an equivalence ratio of 0.5, at 1.5 bar and 400 or 500 K at bottom dead centre. Two initial temperatures: at 400 K the charge only compresses and expands, at 500 K it ignites before the top dead centre.</p>
+<p>The mechanism is read from <code>hcci_methane_engine_cycle.json</code>, GRI-Mech 3.0 (G. P. Smith et al., http://combustion.berkeley.edu/gri-mech/version30/text30.html) written as a reaction network with its NASA polynomials.</p>
+<p><strong>Reference.</strong> (i) <em>Cantera</em> 3.2 (D. G. Goodwin et al., https://cantera.org), an <code>IdealGasMoleReactor</code> of the same mechanism whose wall moves with the piston velocity, integrated with tolerances of <span class="math">\(10^{-10}\)</span>: pressure, temperature and methane mole fraction at thirteen times are listed in the notebook. (ii) <em>Conservation of atoms</em>: the amounts of C, H, O and N in the cylinder, <span class="math">\(V\sum_ic_ia_{ie}\)</span>, do not change in any reaction. The ratios of the amounts are unaffected by the time integration of the volume change and so test the reactions alone.</p></div><div class="nb-code"><pre class="code" data-lang="python"><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">onesim.cad.geometry</span><span class="w"> </span><span class="kn">import</span> <span class="n">LumpedDomain</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">onesim.meshing</span><span class="w"> </span><span class="kn">import</span> <span class="n">LumpedMesh</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">onesim.numerics</span><span class="w"> </span><span class="kn">import</span> <span class="n">Numerics</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">onesim.numerics.discretization</span><span class="w"> </span><span class="kn">import</span> <span class="n">LumpedParameters</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">onesim.numerics.linear</span><span class="w"> </span><span class="kn">import</span> <span class="n">SparseDirect</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">onesim.numerics.nonlinear</span><span class="w"> </span><span class="kn">import</span> <span class="n">Newton</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">onesim.numerics.time</span><span class="w"> </span><span class="kn">import</span> <span class="n">BDF</span><span class="p">,</span> <span class="n">AdaptiveTimeStep</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">onesim.physics.chemistry</span><span class="w"> </span><span class="kn">import</span> <span class="n">ReactionNetworkIR</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">onesim.physics.multiphysics</span><span class="w"> </span><span class="kn">import</span> <span class="n">AdiabaticReaction</span><span class="p">,</span> <span class="n">SliderCrankVolume</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">onesim.simulation</span><span class="w"> </span><span class="kn">import</span> <span class="n">ExecutionOptions</span><span class="p">,</span> <span class="n">Problem</span><span class="p">,</span> <span class="n">Simulation</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">onesim.simulation.initial_conditions</span><span class="w"> </span><span class="kn">import</span> <span class="n">InitialValue</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">onesim.visualization</span><span class="w"> </span><span class="kn">import</span> <span class="n">plots</span><span class="p">,</span> <span class="n">theme</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.constants</span><span class="w"> </span><span class="kn">import</span> <span class="n">gas_constant</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.interpolate</span><span class="w"> </span><span class="kn">import</span> <span class="n">CubicSpline</span>
+
+<span class="n">theme</span><span class="o">.</span><span class="n">set</span><span class="p">()</span></code></pre></div><div class="nb-md"><h4>Reactor and mechanism</h4>
+<p><code>SliderCrankVolume</code> prescribes the volume and its rate from the crank geometry; <code>AdiabaticReaction</code> carries the species concentrations and the temperature of the 0D system on a <code>LumpedDomain</code>. The time is stepped with the second-order BDF method with a step that adapts to the ignition (from 0.1 us up to 0.2 ms), and a Newton method with the analytic Jacobian of the 325 reactions.</p></div><div class="nb-code"><pre class="code" data-lang="python"><code><span class="n">network</span> <span class="o">=</span> <span class="n">ReactionNetworkIR</span><span class="o">.</span><span class="n">from_dict</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="nb">open</span><span class="p">(</span><span class="s2">&quot;hcci_methane_engine_cycle.json&quot;</span><span class="p">)))</span>
+<span class="n">names</span> <span class="o">=</span> <span class="p">[</span><span class="n">species</span><span class="o">.</span><span class="n">species_id</span> <span class="k">for</span> <span class="n">species</span> <span class="ow">in</span> <span class="n">network</span><span class="o">.</span><span class="n">species</span><span class="p">]</span>
+<span class="n">elements</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
+    <span class="p">{</span>
+        <span class="n">atom</span>
+        <span class="k">for</span> <span class="n">species</span> <span class="ow">in</span> <span class="n">network</span><span class="o">.</span><span class="n">species</span>
+        <span class="k">for</span> <span class="n">atom</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">dict</span><span class="p">(</span><span class="n">species</span><span class="o">.</span><span class="n">composition</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+    <span class="p">}</span>
+<span class="p">)</span>
+<span class="n">amounts</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+    <span class="p">[</span>
+        <span class="p">[</span><span class="nb">dict</span><span class="p">(</span><span class="n">species</span><span class="o">.</span><span class="n">composition</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">atom</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="k">for</span> <span class="n">species</span> <span class="ow">in</span> <span class="n">network</span><span class="o">.</span><span class="n">species</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">atom</span> <span class="ow">in</span> <span class="n">elements</span>
+    <span class="p">]</span>
+<span class="p">)</span>
+<span class="n">cylinder</span> <span class="o">=</span> <span class="n">SliderCrankVolume</span><span class="p">(</span>
+    <span class="n">bore</span><span class="o">=</span><span class="mf">0.13</span><span class="p">,</span>
+    <span class="n">stroke</span><span class="o">=</span><span class="mf">0.16</span><span class="p">,</span>
+    <span class="n">connecting_rod</span><span class="o">=</span><span class="mf">0.2693</span><span class="p">,</span>
+    <span class="n">compression_ratio</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span>
+    <span class="n">rotation_frequency</span><span class="o">=</span><span class="mf">25.0</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">charge</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;CH4&quot;</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">&quot;O2&quot;</span><span class="p">:</span> <span class="mf">4.0</span><span class="p">,</span> <span class="s2">&quot;N2&quot;</span><span class="p">:</span> <span class="mi">4</span> <span class="o">*</span> <span class="mi">79</span> <span class="o">/</span> <span class="mi">21</span><span class="p">}</span>
+<span class="n">fraction</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">charge</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">])</span>
+<span class="n">fraction</span> <span class="o">/=</span> <span class="n">fraction</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+<span class="n">pressure_start</span><span class="p">,</span> <span class="n">duration</span> <span class="o">=</span> <span class="mf">1.5e5</span><span class="p">,</span> <span class="mf">0.024</span>
+
+<span class="n">runs</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="k">for</span> <span class="n">start</span> <span class="ow">in</span> <span class="p">(</span><span class="mf">400.0</span><span class="p">,</span> <span class="mf">500.0</span><span class="p">):</span>
+    <span class="n">domain</span> <span class="o">=</span> <span class="n">LumpedDomain</span><span class="p">()</span>
+    <span class="n">reactor</span> <span class="o">=</span> <span class="n">AdiabaticReaction</span><span class="p">(</span>
+        <span class="n">domain</span><span class="o">=</span><span class="n">domain</span><span class="o">.</span><span class="n">system</span><span class="p">,</span>
+        <span class="n">network</span><span class="o">=</span><span class="n">network</span><span class="p">,</span>
+        <span class="n">volumetric_heat_capacity</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">volume_law</span><span class="o">=</span><span class="n">cylinder</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">fields</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">reactor</span><span class="o">.</span><span class="n">concentration</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">)</span> <span class="o">+</span> <span class="p">(</span>
+        <span class="n">reactor</span><span class="o">.</span><span class="n">temperature</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">problem</span> <span class="o">=</span> <span class="n">Problem</span><span class="p">(</span>
+        <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;HCCI of methane, </span><span class="si">{</span><span class="n">start</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> K&quot;</span><span class="p">,</span>
+        <span class="n">geometry</span><span class="o">=</span><span class="n">domain</span><span class="p">,</span>
+        <span class="n">physics</span><span class="o">=</span><span class="p">(</span><span class="n">reactor</span><span class="p">,),</span>
+        <span class="n">initial_conditions</span><span class="o">=</span><span class="nb">tuple</span><span class="p">(</span>
+            <span class="n">InitialValue</span><span class="p">(</span><span class="n">field</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">field</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span>
+                <span class="n">fields</span><span class="p">,</span> <span class="p">(</span><span class="o">*</span><span class="p">(</span><span class="n">fraction</span> <span class="o">*</span> <span class="n">pressure_start</span> <span class="o">/</span> <span class="p">(</span><span class="n">gas_constant</span> <span class="o">*</span> <span class="n">start</span><span class="p">)),</span> <span class="n">start</span><span class="p">)</span>
+            <span class="p">)</span>
+        <span class="p">),</span>
+    <span class="p">)</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">Simulation</span><span class="p">(</span>
+        <span class="n">problem</span><span class="o">=</span><span class="n">problem</span><span class="p">,</span>
+        <span class="n">mesh</span><span class="o">=</span><span class="n">LumpedMesh</span><span class="p">(</span><span class="n">domain</span><span class="p">),</span>
+        <span class="n">numerics</span><span class="o">=</span><span class="n">Numerics</span><span class="p">(</span>
+            <span class="n">spatial</span><span class="o">=</span><span class="n">LumpedParameters</span><span class="p">(),</span>
+            <span class="n">time_integrator</span><span class="o">=</span><span class="n">BDF</span><span class="p">(</span><span class="n">order</span><span class="o">=</span><span class="mi">2</span><span class="p">),</span>
+            <span class="n">nonlinear_solver</span><span class="o">=</span><span class="n">Newton</span><span class="p">(</span>
+                <span class="n">linear_solver</span><span class="o">=</span><span class="n">SparseDirect</span><span class="p">(),</span>
+                <span class="n">jacobian</span><span class="o">=</span><span class="s2">&quot;analytic&quot;</span><span class="p">,</span>
+                <span class="n">absolute_tolerance</span><span class="o">=</span><span class="mf">1e-10</span><span class="p">,</span>
+                <span class="n">relative_tolerance</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">,</span>
+            <span class="p">),</span>
+        <span class="p">),</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">run</span><span class="p">(</span>
+        <span class="n">start_time</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
+        <span class="n">end_time</span><span class="o">=</span><span class="n">duration</span><span class="p">,</span>
+        <span class="n">time_step</span><span class="o">=</span><span class="n">AdaptiveTimeStep</span><span class="p">(</span>
+            <span class="n">initial</span><span class="o">=</span><span class="mf">1e-7</span><span class="p">,</span>
+            <span class="n">minimum</span><span class="o">=</span><span class="mf">1e-14</span><span class="p">,</span>
+            <span class="n">maximum</span><span class="o">=</span><span class="mf">2e-4</span><span class="p">,</span>
+            <span class="n">absolute_tolerance</span><span class="o">=</span><span class="mf">1e-9</span><span class="p">,</span>
+            <span class="n">relative_tolerance</span><span class="o">=</span><span class="mf">1e-5</span><span class="p">,</span>
+        <span class="p">),</span>
+        <span class="n">execution_options</span><span class="o">=</span><span class="n">ExecutionOptions</span><span class="p">(</span><span class="n">max_steps</span><span class="o">=</span><span class="kc">None</span><span class="p">),</span>
+    <span class="p">)</span>
+    <span class="n">runs</span><span class="p">[</span><span class="n">start</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">reactor</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span>
+    <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">names</span><span class="p">)</span><span class="si">}</span><span class="s2"> species, </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">network</span><span class="o">.</span><span class="n">reactions</span><span class="p">)</span><span class="si">}</span><span class="s2"> reactions; accepted steps: &quot;</span>
+    <span class="o">+</span> <span class="s2">&quot;, &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">times</span><span class="p">)</span><span class="si">}</span><span class="s2"> at </span><span class="si">{</span><span class="n">start</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> K&quot;</span> <span class="k">for</span> <span class="n">start</span><span class="p">,</span> <span class="p">(</span><span class="n">_</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span> <span class="ow">in</span> <span class="n">runs</span><span class="o">.</span><span class="n">items</span><span class="p">()</span>
+    <span class="p">)</span>
+<span class="p">)</span></code></pre></div><div class="nb-md"><h4>Comparison with the moving-wall reactor</h4>
+<p>Pressure, temperature and methane mole fraction at the thirteen reference times, then the time of ignition (the largest pressure rise between 16 and 22 ms) and the peak values, and the conservation of the atoms over the whole cycle. The mole fraction of methane is <span class="math">\(c_\mathrm{CH_4}RT/p\)</span>.</p></div><div class="nb-code"><pre class="code" data-lang="python"><code><span class="n">times</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+    <span class="p">[</span>
+        <span class="mf">0.0</span><span class="p">,</span>
+        <span class="mf">0.004</span><span class="p">,</span>
+        <span class="mf">0.008</span><span class="p">,</span>
+        <span class="mf">0.012</span><span class="p">,</span>
+        <span class="mf">0.016</span><span class="p">,</span>
+        <span class="mf">0.018</span><span class="p">,</span>
+        <span class="mf">0.019</span><span class="p">,</span>
+        <span class="mf">0.0192</span><span class="p">,</span>
+        <span class="mf">0.0193</span><span class="p">,</span>
+        <span class="mf">0.0195</span><span class="p">,</span>
+        <span class="mf">0.020</span><span class="p">,</span>
+        <span class="mf">0.022</span><span class="p">,</span>
+        <span class="mf">0.024</span><span class="p">,</span>
+    <span class="p">]</span>
+<span class="p">)</span>
+<span class="n">cantera</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="mf">400.0</span><span class="p">:</span> <span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+            <span class="p">[</span>
+                <span class="mf">1.5</span><span class="p">,</span>
+                <span class="mf">1.646</span><span class="p">,</span>
+                <span class="mf">2.266</span><span class="p">,</span>
+                <span class="mf">4.453</span><span class="p">,</span>
+                <span class="mf">15.52</span><span class="p">,</span>
+                <span class="mf">35.654</span><span class="p">,</span>
+                <span class="mf">50.183</span><span class="p">,</span>
+                <span class="mf">52.657</span><span class="p">,</span>
+                <span class="mf">53.753</span><span class="p">,</span>
+                <span class="mf">55.595</span><span class="p">,</span>
+                <span class="mf">57.64</span><span class="p">,</span>
+                <span class="mf">35.664</span><span class="p">,</span>
+                <span class="mf">15.525</span><span class="p">,</span>
+            <span class="p">]</span>
+        <span class="p">)</span>
+        <span class="o">*</span> <span class="mf">1e5</span><span class="p">,</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+            <span class="p">[</span>
+                <span class="mf">400.0</span><span class="p">,</span>
+                <span class="mf">410.4</span><span class="p">,</span>
+                <span class="mf">448.13</span><span class="p">,</span>
+                <span class="mf">538.07</span><span class="p">,</span>
+                <span class="mf">744.64</span><span class="p">,</span>
+                <span class="mf">914.07</span><span class="p">,</span>
+                <span class="mf">991.75</span><span class="p">,</span>
+                <span class="mf">1003.08</span><span class="p">,</span>
+                <span class="mf">1007.97</span><span class="p">,</span>
+                <span class="mf">1016.01</span><span class="p">,</span>
+                <span class="mf">1024.71</span><span class="p">,</span>
+                <span class="mf">914.33</span><span class="p">,</span>
+                <span class="mf">744.88</span><span class="p">,</span>
+            <span class="p">]</span>
+        <span class="p">),</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+            <span class="p">[</span>
+                <span class="mf">0.049881</span><span class="p">,</span>
+                <span class="mf">0.049881</span><span class="p">,</span>
+                <span class="mf">0.049881</span><span class="p">,</span>
+                <span class="mf">0.049881</span><span class="p">,</span>
+                <span class="mf">0.049881</span><span class="p">,</span>
+                <span class="mf">0.049881</span><span class="p">,</span>
+                <span class="mf">0.049881</span><span class="p">,</span>
+                <span class="mf">0.04988</span><span class="p">,</span>
+                <span class="mf">0.04988</span><span class="p">,</span>
+                <span class="mf">0.049879</span><span class="p">,</span>
+                <span class="mf">0.049873</span><span class="p">,</span>
+                <span class="mf">0.04985</span><span class="p">,</span>
+                <span class="mf">0.049848</span><span class="p">,</span>
+            <span class="p">]</span>
+        <span class="p">),</span>
+    <span class="p">),</span>
+    <span class="mf">500.0</span><span class="p">:</span> <span class="p">(</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+            <span class="p">[</span>
+                <span class="mf">1.5</span><span class="p">,</span>
+                <span class="mf">1.645</span><span class="p">,</span>
+                <span class="mf">2.257</span><span class="p">,</span>
+                <span class="mf">4.401</span><span class="p">,</span>
+                <span class="mf">15.074</span><span class="p">,</span>
+                <span class="mf">34.253</span><span class="p">,</span>
+                <span class="mf">48.298</span><span class="p">,</span>
+                <span class="mf">52.067</span><span class="p">,</span>
+                <span class="mf">107.116</span><span class="p">,</span>
+                <span class="mf">110.306</span><span class="p">,</span>
+                <span class="mf">113.516</span><span class="p">,</span>
+                <span class="mf">71.533</span><span class="p">,</span>
+                <span class="mf">32.442</span><span class="p">,</span>
+            <span class="p">]</span>
+        <span class="p">)</span>
+        <span class="o">*</span> <span class="mf">1e5</span><span class="p">,</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+            <span class="p">[</span>
+                <span class="mf">500.0</span><span class="p">,</span>
+                <span class="mf">512.57</span><span class="p">,</span>
+                <span class="mf">557.92</span><span class="p">,</span>
+                <span class="mf">664.68</span><span class="p">,</span>
+                <span class="mf">904.07</span><span class="p">,</span>
+                <span class="mf">1097.68</span><span class="p">,</span>
+                <span class="mf">1193.1</span><span class="p">,</span>
+                <span class="mf">1239.27</span><span class="p">,</span>
+                <span class="mf">2506.86</span><span class="p">,</span>
+                <span class="mf">2515.82</span><span class="p">,</span>
+                <span class="mf">2518.61</span><span class="p">,</span>
+                <span class="mf">2290.82</span><span class="p">,</span>
+                <span class="mf">1945.49</span><span class="p">,</span>
+            <span class="p">]</span>
+        <span class="p">),</span>
+        <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span>
+            <span class="p">[</span>
+                <span class="mf">0.049881</span><span class="p">,</span>
+                <span class="mf">0.049881</span><span class="p">,</span>
+                <span class="mf">0.049881</span><span class="p">,</span>
+                <span class="mf">0.049881</span><span class="p">,</span>
+                <span class="mf">0.049881</span><span class="p">,</span>
+                <span class="mf">0.049873</span><span class="p">,</span>
+                <span class="mf">0.049124</span><span class="p">,</span>
+                <span class="mf">0.046092</span><span class="p">,</span>
+                <span class="mf">2.0389e-15</span><span class="p">,</span>
+                <span class="mf">1.2296e-18</span><span class="p">,</span>
+                <span class="mf">1.4551e-18</span><span class="p">,</span>
+                <span class="mf">3.061e-20</span><span class="p">,</span>
+                <span class="mf">1.6306e-23</span><span class="p">,</span>
+            <span class="p">]</span>
+        <span class="p">),</span>
+    <span class="p">),</span>
+<span class="p">}</span>
+<span class="n">cantera_ignition</span> <span class="o">=</span> <span class="p">{</span><span class="mf">500.0</span><span class="p">:</span> <span class="mf">0.01925</span><span class="p">}</span>
+<span class="n">history</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="k">for</span> <span class="n">start</span><span class="p">,</span> <span class="p">(</span><span class="n">reactor</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span> <span class="ow">in</span> <span class="n">runs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="n">time</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">field</span><span class="p">(</span><span class="n">reactor</span><span class="o">.</span><span class="n">volume</span><span class="p">)</span><span class="o">.</span><span class="n">history</span><span class="p">[</span><span class="s2">&quot;times&quot;</span><span class="p">])</span>
+    <span class="n">series</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">ref</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">field</span><span class="p">(</span><span class="n">ref</span><span class="p">)</span><span class="o">.</span><span class="n">history</span><span class="p">[</span><span class="s2">&quot;values&quot;</span><span class="p">])</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span>
+    <span class="n">temperature</span><span class="p">,</span> <span class="n">volume</span> <span class="o">=</span> <span class="n">series</span><span class="p">(</span><span class="n">reactor</span><span class="o">.</span><span class="n">temperature</span><span class="p">),</span> <span class="n">series</span><span class="p">(</span><span class="n">reactor</span><span class="o">.</span><span class="n">volume</span><span class="p">)</span>
+    <span class="n">concentration</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">(</span>
+        <span class="p">[</span><span class="n">series</span><span class="p">(</span><span class="n">reactor</span><span class="o">.</span><span class="n">concentration</span><span class="p">(</span><span class="n">name</span><span class="p">))</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">names</span><span class="p">]</span>
+    <span class="p">)</span>
+    <span class="n">pressure</span> <span class="o">=</span> <span class="n">concentration</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="n">gas_constant</span> <span class="o">*</span> <span class="n">temperature</span>
+    <span class="n">methane</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">concentration</span><span class="p">[:,</span> <span class="n">names</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s2">&quot;CH4&quot;</span><span class="p">)]</span> <span class="o">*</span> <span class="n">gas_constant</span> <span class="o">*</span> <span class="n">temperature</span> <span class="o">/</span> <span class="n">pressure</span>
+    <span class="p">)</span>
+    <span class="n">history</span><span class="p">[</span><span class="n">start</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="n">pressure</span><span class="p">,</span> <span class="n">temperature</span><span class="p">,</span> <span class="n">methane</span><span class="p">,</span> <span class="n">volume</span><span class="p">,</span> <span class="n">concentration</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span>
+    <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="s1">&#39;&#39;</span><span class="si">:</span><span class="s2">&gt;8s</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="s1">&#39;time [ms]&#39;</span><span class="si">:</span><span class="s2">&gt;9s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">&#39;p [bar]&#39;</span><span class="si">:</span><span class="s2">&gt;9s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">&#39;Cantera&#39;</span><span class="si">:</span><span class="s2">&gt;9s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">&#39;T [K]&#39;</span><span class="si">:</span><span class="s2">&gt;9s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">&#39;Cantera&#39;</span><span class="si">:</span><span class="s2">&gt;9s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">&#39;T deviation&#39;</span><span class="si">:</span><span class="s2">&gt;11s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">&#39;x(CH4)&#39;</span><span class="si">:</span><span class="s2">&gt;11s</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">&#39;Cantera&#39;</span><span class="si">:</span><span class="s2">&gt;11s</span><span class="si">}</span><span class="s2">&quot;</span>
+<span class="p">)</span>
+<span class="k">for</span> <span class="n">start</span><span class="p">,</span> <span class="p">(</span>
+    <span class="n">time</span><span class="p">,</span>
+    <span class="n">pressure</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">,</span>
+    <span class="n">methane</span><span class="p">,</span>
+    <span class="n">volume</span><span class="p">,</span>
+    <span class="n">concentration</span><span class="p">,</span>
+<span class="p">)</span> <span class="ow">in</span> <span class="n">history</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="n">spline</span> <span class="o">=</span> <span class="n">CubicSpline</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">((</span><span class="n">pressure</span><span class="p">,</span> <span class="n">temperature</span><span class="p">,</span> <span class="n">methane</span><span class="p">)))(</span><span class="n">times</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">times</span><span class="p">):</span>
+        <span class="nb">print</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">start</span><span class="si">:</span><span class="s2">6.0f</span><span class="si">}</span><span class="s2"> K  </span><span class="si">{</span><span class="mf">1e3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">t</span><span class="si">:</span><span class="s2">9.2f</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">spline</span><span class="p">[</span><span class="n">k</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1e5</span><span class="si">:</span><span class="s2">9.3f</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">cantera</span><span class="p">[</span><span class="n">start</span><span class="p">][</span><span class="mi">0</span><span class="p">][</span><span class="n">k</span><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1e5</span><span class="si">:</span><span class="s2">9.3f</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">spline</span><span class="p">[</span><span class="n">k</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s2">9.2f</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">cantera</span><span class="p">[</span><span class="n">start</span><span class="p">][</span><span class="mi">1</span><span class="p">][</span><span class="n">k</span><span class="p">]</span><span class="si">:</span><span class="s2">9.2f</span><span class="si">}</span><span class="s2"> &quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">spline</span><span class="p">[</span><span class="n">k</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">cantera</span><span class="p">[</span><span class="n">start</span><span class="p">][</span><span class="mi">1</span><span class="p">][</span><span class="n">k</span><span class="p">]</span><span class="si">:</span><span class="s2">+11.2f</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">spline</span><span class="p">[</span><span class="n">k</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">]</span><span class="si">:</span><span class="s2">11.4e</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">cantera</span><span class="p">[</span><span class="n">start</span><span class="p">][</span><span class="mi">2</span><span class="p">][</span><span class="n">k</span><span class="p">]</span><span class="si">:</span><span class="s2">11.4e</span><span class="si">}</span><span class="s2">&quot;</span>
+        <span class="p">)</span>
+<span class="nb">print</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">start</span><span class="p">,</span> <span class="p">(</span>
+    <span class="n">time</span><span class="p">,</span>
+    <span class="n">pressure</span><span class="p">,</span>
+    <span class="n">temperature</span><span class="p">,</span>
+    <span class="n">methane</span><span class="p">,</span>
+    <span class="n">volume</span><span class="p">,</span>
+    <span class="n">concentration</span><span class="p">,</span>
+<span class="p">)</span> <span class="ow">in</span> <span class="n">history</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="n">window</span> <span class="o">=</span> <span class="p">(</span><span class="n">time</span> <span class="o">&gt;=</span> <span class="mf">0.016</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">time</span> <span class="o">&lt;=</span> <span class="mf">0.022</span><span class="p">)</span>
+    <span class="n">rate</span> <span class="o">=</span> <span class="n">CubicSpline</span><span class="p">(</span><span class="n">time</span><span class="p">,</span> <span class="n">pressure</span><span class="p">)(</span><span class="n">time</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">inventory</span> <span class="o">=</span> <span class="p">(</span><span class="n">volume</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">*</span> <span class="n">concentration</span><span class="p">)</span> <span class="o">@</span> <span class="n">amounts</span><span class="o">.</span><span class="n">T</span>
+    <span class="n">present</span> <span class="o">=</span> <span class="n">inventory</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span>
+    <span class="n">ratio</span> <span class="o">=</span> <span class="n">inventory</span><span class="p">[:,</span> <span class="n">present</span><span class="p">]</span> <span class="o">/</span> <span class="n">inventory</span><span class="p">[:,</span> <span class="p">[</span><span class="n">elements</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s2">&quot;N&quot;</span><span class="p">)]]</span>
+    <span class="n">line</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">start</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> K: peak pressure </span><span class="si">{</span><span class="n">pressure</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1e5</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> bar, peak temperature </span><span class="si">{</span><span class="n">temperature</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> K, lowest CH4 fraction </span><span class="si">{</span><span class="n">methane</span><span class="o">.</span><span class="n">min</span><span class="p">()</span><span class="si">:</span><span class="s2">.3e</span><span class="si">}</span><span class="s2">, &quot;</span>
+    <span class="n">line</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">&quot;atoms of </span><span class="si">{</span><span class="s1">&#39;, &#39;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">elements</span><span class="p">)[</span><span class="n">present</span><span class="p">])</span><span class="si">}</span><span class="s2">: ratios to N change by at most </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">ratio</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">ratio</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">:</span><span class="s2">.1e</span><span class="si">}</span><span class="s2">, amounts by </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">inventory</span><span class="p">[:,</span><span class="w"> </span><span class="n">present</span><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">inventory</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">present</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="si">:</span><span class="s2">.1e</span><span class="si">}</span><span class="s2">&quot;</span>
+    <span class="k">if</span> <span class="n">start</span> <span class="ow">in</span> <span class="n">cantera_ignition</span><span class="p">:</span>
+        <span class="n">line</span> <span class="o">+=</span> <span class="sa">f</span><span class="s2">&quot;; ignition at </span><span class="si">{</span><span class="mf">1e3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">time</span><span class="p">[</span><span class="n">window</span><span class="p">][</span><span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">rate</span><span class="p">[</span><span class="n">window</span><span class="p">])]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> ms (Cantera </span><span class="si">{</span><span class="mf">1e3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">cantera_ignition</span><span class="p">[</span><span class="n">start</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> ms)&quot;</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">line</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Cantera peak values: 400 K 57.64 bar, 1024.7 K; 500 K 113.52 bar, 2520.8 K&quot;</span><span class="p">)</span></code></pre></div><div class="nb-md"><h4>Figure</h4>
+<p>Pressure and temperature of the cycle for both initial temperatures with the Cantera values (markers), and for the igniting charge the pressure rise rate around the top dead centre and the mole fractions of methane and of some intermediates and products.</p></div><div class="nb-code"><pre class="code" data-lang="python"><code><span class="n">fig</span> <span class="o">=</span> <span class="n">plots</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mf">5.5</span><span class="p">))</span>
+<span class="n">plots</span><span class="o">.</span><span class="n">line</span><span class="p">(</span>
+    <span class="n">y</span><span class="o">=</span><span class="p">{</span>
+        <span class="s2">&quot;500 K&quot;</span><span class="p">:</span> <span class="p">(</span><span class="mf">1e3</span> <span class="o">*</span> <span class="n">history</span><span class="p">[</span><span class="mf">500.0</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="n">history</span><span class="p">[</span><span class="mf">500.0</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span> <span class="o">/</span> <span class="mf">1e5</span><span class="p">),</span>
+        <span class="s2">&quot;400 K&quot;</span><span class="p">:</span> <span class="p">(</span><span class="mf">1e3</span> <span class="o">*</span> <span class="n">history</span><span class="p">[</span><span class="mf">400.0</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="n">history</span><span class="p">[</span><span class="mf">400.0</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span> <span class="o">/</span> <span class="mf">1e5</span><span class="p">),</span>
+    <span class="p">},</span>
+    <span class="n">points</span><span class="o">=</span><span class="p">{</span>
+        <span class="s2">&quot;Cantera, 500 K&quot;</span><span class="p">:</span> <span class="p">(</span><span class="mf">1e3</span> <span class="o">*</span> <span class="n">times</span><span class="p">,</span> <span class="n">cantera</span><span class="p">[</span><span class="mf">500.0</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">/</span> <span class="mf">1e5</span><span class="p">),</span>
+        <span class="s2">&quot;Cantera, 400 K&quot;</span><span class="p">:</span> <span class="p">(</span><span class="mf">1e3</span> <span class="o">*</span> <span class="n">times</span><span class="p">,</span> <span class="n">cantera</span><span class="p">[</span><span class="mf">400.0</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">/</span> <span class="mf">1e5</span><span class="p">),</span>
+    <span class="p">},</span>
+    <span class="n">scale</span><span class="o">=</span><span class="s2">&quot;logy&quot;</span><span class="p">,</span>
+    <span class="n">xlabel</span><span class="o">=</span><span class="s2">&quot;time [ms]&quot;</span><span class="p">,</span>
+    <span class="n">ylabel</span><span class="o">=</span><span class="s2">&quot;pressure [bar]&quot;</span><span class="p">,</span>
+    <span class="n">title</span><span class="o">=</span><span class="s2">&quot;Pressure in the cylinder&quot;</span><span class="p">,</span>
+    <span class="n">legend</span><span class="o">=</span><span class="s2">&quot;upper left&quot;</span><span class="p">,</span>
+    <span class="n">ax</span><span class="o">=</span><span class="n">fig</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
+<span class="p">)</span>
+<span class="n">plots</span><span class="o">.</span><span class="n">line</span><span class="p">(</span>
+    <span class="n">y</span><span class="o">=</span><span class="p">{</span>
+        <span class="s2">&quot;500 K&quot;</span><span class="p">:</span> <span class="p">(</span><span class="mf">1e3</span> <span class="o">*</span> <span class="n">history</span><span class="p">[</span><span class="mf">500.0</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="n">history</span><span class="p">[</span><span class="mf">500.0</span><span class="p">][</span><span class="mi">2</span><span class="p">]),</span>
+        <span class="s2">&quot;400 K&quot;</span><span class="p">:</span> <span class="p">(</span><span class="mf">1e3</span> <span class="o">*</span> <span class="n">history</span><span class="p">[</span><span class="mf">400.0</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="n">history</span><span class="p">[</span><span class="mf">400.0</span><span class="p">][</span><span class="mi">2</span><span class="p">]),</span>
+    <span class="p">},</span>
+    <span class="n">points</span><span class="o">=</span><span class="p">{</span>
+        <span class="s2">&quot;Cantera, 500 K&quot;</span><span class="p">:</span> <span class="p">(</span><span class="mf">1e3</span> <span class="o">*</span> <span class="n">times</span><span class="p">,</span> <span class="n">cantera</span><span class="p">[</span><span class="mf">500.0</span><span class="p">][</span><span class="mi">1</span><span class="p">]),</span>
+        <span class="s2">&quot;Cantera, 400 K&quot;</span><span class="p">:</span> <span class="p">(</span><span class="mf">1e3</span> <span class="o">*</span> <span class="n">times</span><span class="p">,</span> <span class="n">cantera</span><span class="p">[</span><span class="mf">400.0</span><span class="p">][</span><span class="mi">1</span><span class="p">]),</span>
+    <span class="p">},</span>
+    <span class="n">xlabel</span><span class="o">=</span><span class="s2">&quot;time [ms]&quot;</span><span class="p">,</span>
+    <span class="n">ylabel</span><span class="o">=</span><span class="s2">&quot;temperature [K]&quot;</span><span class="p">,</span>
+    <span class="n">title</span><span class="o">=</span><span class="s2">&quot;Temperature of the charge&quot;</span><span class="p">,</span>
+    <span class="n">legend</span><span class="o">=</span><span class="s2">&quot;upper left&quot;</span><span class="p">,</span>
+    <span class="n">ax</span><span class="o">=</span><span class="n">fig</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span>
+<span class="p">)</span>
+<span class="n">time</span><span class="p">,</span> <span class="n">pressure</span><span class="p">,</span> <span class="n">temperature</span><span class="p">,</span> <span class="n">methane</span><span class="p">,</span> <span class="n">volume</span><span class="p">,</span> <span class="n">concentration</span> <span class="o">=</span> <span class="n">history</span><span class="p">[</span><span class="mf">500.0</span><span class="p">]</span>
+<span class="n">total</span> <span class="o">=</span> <span class="n">concentration</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">window</span> <span class="o">=</span> <span class="p">(</span><span class="n">time</span> <span class="o">&gt;=</span> <span class="mf">0.0189</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">time</span> <span class="o">&lt;=</span> <span class="mf">0.0197</span><span class="p">)</span>
+<span class="n">plots</span><span class="o">.</span><span class="n">line</span><span class="p">(</span>
+    <span class="n">y</span><span class="o">=</span><span class="p">{</span>
+        <span class="n">name</span><span class="p">:</span> <span class="p">(</span>
+            <span class="mf">1e3</span> <span class="o">*</span> <span class="n">time</span><span class="p">[</span><span class="n">window</span><span class="p">],</span>
+            <span class="n">concentration</span><span class="p">[</span><span class="n">window</span><span class="p">,</span> <span class="n">names</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">name</span><span class="p">)]</span> <span class="o">/</span> <span class="n">total</span><span class="p">[</span><span class="n">window</span><span class="p">],</span>
+        <span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;CH4&quot;</span><span class="p">,</span> <span class="s2">&quot;CO&quot;</span><span class="p">,</span> <span class="s2">&quot;CO2&quot;</span><span class="p">,</span> <span class="s2">&quot;H2O&quot;</span><span class="p">,</span> <span class="s2">&quot;OH&quot;</span><span class="p">)</span>
+    <span class="p">},</span>
+    <span class="n">scale</span><span class="o">=</span><span class="s2">&quot;logy&quot;</span><span class="p">,</span>
+    <span class="n">xlabel</span><span class="o">=</span><span class="s2">&quot;time [ms]&quot;</span><span class="p">,</span>
+    <span class="n">ylabel</span><span class="o">=</span><span class="s2">&quot;mole fraction&quot;</span><span class="p">,</span>
+    <span class="n">title</span><span class="o">=</span><span class="s2">&quot;Species during the ignition at 500 K&quot;</span><span class="p">,</span>
+    <span class="n">legend</span><span class="o">=</span><span class="s2">&quot;lower right&quot;</span><span class="p">,</span>
+    <span class="n">ax</span><span class="o">=</span><span class="n">fig</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span>
+<span class="p">)</span>
+<span class="n">plots</span><span class="o">.</span><span class="n">show</span><span class="p">()</span></code></pre></div><div class="nb-md"><h4>Going further</h4>
+<p>Change the compression ratio, the equivalence ratio or the engine speed in <code>cylinder</code> and <code>charge</code>: a richer charge or a higher speed shifts the ignition towards the top dead centre. A heat loss through the cylinder walls, or another mechanism, only changes the reactor and the network that are passed to <code>Simulation</code>.</p></div></div><div class="button-row"><a class="button" href="../../notebooks/hcci_methane_engine_cycle.ipynb" download>Download the notebook (.ipynb)</a><a class="button light" href="../../notebooks/hcci_methane_engine_cycle.py" download>Download the script (.py)</a><a class="button light" href="../../notebooks/hcci_methane_engine_cycle.json" download>Download the data file (.json)</a></div></main>
+<aside class="toc" aria-label="On this page"><p>On this page</p><a class="l2" href="#what">What it computes</a><a class="l2" href="#checks">What it checks</a><a class="l2" href="#notebook">The notebook</a></aside>
+</div>
+<footer class="foot"><span><strong>OneSimulation</strong> documentation · OneSimulation 1.0 · <a href="https://onesimulation.onrender.com/">Website</a></span>
+<span>Sold and billed through <a href="https://johmey.gumroad.com/l/onesimulation-runtime-abo?section=subscribe">Gumroad</a> · <a href="../../plans.html">Licence and terms</a> · <a href="https://onesimulation-contact.yummy-bee-0467.chatgpt.site/">Contact</a></span></footer>
+<script src="../../assets/site.js" defer></script>
+</body>
+</html>
