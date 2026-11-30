@@ -1,0 +1,449 @@
+"""OneSimulation example: acoustic eigenmodes of a closed rigid rectangular box (3D).
+Requires the installed, activated OneSimulation runtime.
+
+The first twenty standing pressure waves of an air-filled 1.0 m x 0.7 m x 0.5 m box with sound-hard
+walls - axial, tangential and oblique modes, three of them degenerate pairs - are computed from a
+STEP file as a generalized eigenvalue problem, with Lagrange elements of degree one to four on
+hexahedra and on unstructured tetrahedra, and graded against the exact frequencies and mode shapes.
+"""
+
+# # Acoustic modes of a rigid rectangular box
+#
+# A closed room or enclosure filled with air only "rings" at discrete frequencies: its acoustic
+# eigenmodes. For small-amplitude sound the pressure $p(\mathbf x)\,e^{i\omega t}$ obeys the
+# Helmholtz equation
+#
+# $$\nabla\cdot\Big(\frac{1}{\rho_0}\nabla p\Big)+\frac{\omega^2}{\rho_0 c^2}\,p=0
+#   \quad\text{in the box},\qquad \frac{\partial p}{\partial n}=0\quad\text{on all six walls},$$
+#
+# where the wall condition says that a rigid (sound-hard) wall does not move: the normal particle
+# velocity $v_n=-\partial_n p/(i\omega\rho_0)$ vanishes. The box measures
+# $L_x\times L_y\times L_z=1.0\times0.7\times0.5$ m and holds air at 20 °C ($c=343$ m/s,
+# $\rho_0=1.204$ kg/m³).
+#
+# | boundary | condition |
+# |---|---|
+# | end walls $x=0$ and $x=L_x$ | rigid, zero normal velocity |
+# | side walls $y=0$ and $y=L_y$ | rigid, zero normal velocity |
+# | floor $z=0$ and ceiling $z=L_z$ | rigid, zero normal velocity |
+#
+# **Reference (exact solution of the 3D problem).** The eigenmodes separate into products of
+# cosines (Lord Rayleigh, *The Theory of Sound*, Vol. II, §267, 1896; P. M. Morse and K. U. Ingard,
+# *Theoretical Acoustics*, McGraw-Hill 1968, §9.4),
+#
+# $$p_{lmn}=\cos\frac{l\pi x}{L_x}\,\cos\frac{m\pi y}{L_y}\,\cos\frac{n\pi z}{L_z},\qquad
+#   f_{lmn}=\frac{c}{2}\sqrt{\Big(\frac{l}{L_x}\Big)^2+\Big(\frac{m}{L_y}\Big)^2+\Big(\frac{n}{L_z}\Big)^2}.$$
+#
+# Modes with one non-zero index are *axial*, with two *tangential* and with three *oblique*.
+# Because $L_x=2L_z$, the modes $(2,0,0)$ and $(0,0,1)$ have exactly the same frequency (343 Hz),
+# and so do $(2,1,0)$/$(0,1,1)$ and $(2,2,0)$/$(0,2,1)$: there the eigenvalue is double and every
+# combination of the two shapes is an eigenmode too. The first twenty non-zero modes reach up to
+# 665 Hz; the twenty-first lies at 686 Hz.
+#
+# **Discretisation error.** For a conforming Galerkin method the computed eigenvalues lie above the
+# exact ones and their error falls like $h^{2p}$ (I. Babuška and J. Osborn, "Eigenvalue problems",
+# *Handbook of Numerical Analysis* II, 1991). In wave terms this is the *dispersion error*: on a
+# given mesh the error grows quickly with frequency, that is with fewer elements per wavelength,
+# and high-order elements push it down by orders of magnitude at the same number of unknowns.
+
+import time
+
+import numpy as np
+from onesim.cad.exchange import load
+from onesim.meshing import StructuredHexahedralMesher, TetrahedralMesher
+from onesim.numerics import Numerics
+from onesim.numerics.fem import FiniteElement, Lagrange
+from onesim.physics.acoustics import AcousticNormalVelocity, PressureAcoustics
+from onesim.results.comparisons import convergence
+from onesim.simulation import Problem, Simulation
+from onesim.visualization import plots, theme
+
+theme.set()
+start_time = time.perf_counter()
+
+# ## Parameters
+#
+# The twenty lowest exact frequencies and their mode numbers, and the three degenerate pairs among
+# them.
+
+Lx, Ly, Lz = 1.0, 0.7, 0.5
+c0, rho0 = 343.0, 1.204
+mode_count = 20
+refinements = {1: (1, 2, 3, 4), 2: (1, 2, 3), 3: (1, 2), 4: (1,)}
+tet_size, tet_degrees = 0.1, (1, 2, 3)
+kind = {1: "axial", 2: "tangential", 3: "oblique"}
+
+spectrum = sorted(
+    (c0 / 2 * np.sqrt((l / Lx) ** 2 + (m / Ly) ** 2 + (n / Lz) ** 2), (l, m, n))
+    for l in range(8)
+    for m in range(8)
+    for n in range(8)
+    if l + m + n
+)
+f_exact = np.array([f for f, _ in spectrum[:mode_count]])
+indices = [lmn for _, lmn in spectrum[:mode_count]]
+degenerate = np.isclose(f_exact[:, None], f_exact[None, :], rtol=1e-12)
+print(
+    f"first {mode_count} exact modes: {f_exact[0]:.2f} ... {f_exact[-1]:.2f} Hz; "
+    f"next mode {spectrum[mode_count][0]:.2f} Hz {spectrum[mode_count][1]}"
+)
+print(
+    "degenerate pairs:",
+    [
+        (indices[i], indices[j])
+        for i in range(mode_count)
+        for j in range(i + 1, mode_count)
+        if degenerate[i, j]
+    ],
+)
+
+# ## Geometry and mesh
+#
+# The air volume comes from the CAD file `rigid_box_acoustic_modes.step`, whose six faces are
+# grouped into `end_walls`, `side_walls` and `floor_ceiling`; the script
+# `rigid_box_acoustic_modes_geometry.py` builds it with the CAD objects of OneSimulation.
+#
+# The hexahedral meshes are uniform with cubic cells of side $h=0.1\,\mathrm m/k$ (10 x 7 x 5 cells
+# at $k=1$, 40 x 28 x 20 at $k=4$); the element degree $p$ adds $p-1$ nodes per cell edge. The
+# tetrahedral mesh is generated by OneSimulation's CAD mesher with a target size of 0.1 m. It is
+# genuinely unstructured, so its discrete operator is not a tensor product of one-dimensional ones:
+# it tests the 3D discretisation without any help from the separable shape of the box.
+
+box = load("rigid_box_acoustic_modes.step")
+walls = box.boundaries
+hex_meshes = {
+    k: StructuredHexahedralMesher(cells=(10 * k, 7 * k, 5 * k)).generate(box)
+    for k in (1, 2, 3, 4)
+}
+tet_mesh = TetrahedralMesher(target_size=tet_size).generate(box)
+
+view = plots.Camera(elevation=24, azimuth=-58)
+fig = plots.figure(1, 3, size=(19, 6))
+plots.geometry(
+    box,
+    selection={
+        "end walls": walls.end_walls,
+        "side walls": walls.side_walls,
+        "floor and ceiling": walls.floor_ceiling,
+    },
+    labels=False,
+    camera=view,
+    title="Air volume of the box, all walls sound-hard",
+    ax=fig[0],
+)
+plots.mesh(
+    hex_meshes[2],
+    groups=("all",),
+    legend=False,
+    camera=view,
+    title=f"{hex_meshes[2].cell_count} uniform hexahedra at 5 cm",
+    ax=fig[1],
+)
+plots.mesh(
+    tet_mesh,
+    groups=("all",),
+    legend=False,
+    camera=view,
+    title=f"{tet_mesh.cell_count} unstructured tetrahedra at {100 * tet_size:.0f} cm",
+    ax=fig[2],
+)
+plots.show()
+
+# ## Model
+#
+# `PressureAcoustics` carries the air; the rigid walls are an `AcousticNormalVelocity` of zero,
+# which is the natural boundary condition of this weak form. `Simulation.solve_eigen` returns the
+# modes nearest a shift of 1 Hz, so the lowest ones, with OneSimulation's conservative-pencil
+# eigensolver (shift-and-invert Lanczos on the symmetric pencil $K\mathbf p=\omega^2M\mathbf p$).
+# The constant-pressure mode at $\omega=0$ is the expected null mode of a closed box and is
+# discarded; one extra mode is requested so that exactly twenty remain. An eigenvalue problem needs
+# no time integrator and no nonlinear solver, and the shift-and-invert factorization replaces the
+# linear solver of a driven run, so the element and its quadrature are the whole numerical
+# selection: Lagrange of degree $p$ with the Gauss rule of order $2p+1$.
+
+hex_runs, tet_runs = {}, {}
+for degree, levels in refinements.items():
+    for k in levels:
+        started = time.perf_counter()
+        sound = PressureAcoustics(
+            domain=box.volume, density=rho0, sound_speed=c0, frequency=1.0
+        )
+        modes = Simulation(
+            problem=Problem(
+                name="Rigid box",
+                geometry=box,
+                physics=(sound,),
+                boundary_conditions=(
+                    AcousticNormalVelocity(
+                        boundary=walls.all, physics=sound, value=0.0
+                    ),
+                ),
+            ),
+            mesh=hex_meshes[k],
+            numerics=Numerics(
+                spatial=FiniteElement(
+                    element=Lagrange(order=degree), quadrature_order=2 * degree + 1
+                )
+            ),
+        ).solve_eigen(count=mode_count + 1, shift=1.0)
+        keep = np.flatnonzero(modes.frequencies.real > 1.0)[:mode_count]
+        hex_runs[degree, k] = dict(
+            modes=modes,
+            keep=keep,
+            f=modes.frequencies.real[keep],
+            dofs=modes.space.dof_count,
+            residual=np.max(modes.residuals[keep]),
+            seconds=time.perf_counter() - started,
+        )
+        run = hex_runs[degree, k]
+        print(
+            f"Q{degree}, h = {10 / k:5.2f} cm: {run['dofs']:6d} unknowns, "
+            f"max frequency error {np.max(np.abs(run['f'] / f_exact - 1)):.2e}, "
+            f"max pencil residual {run['residual']:.1e}, {run['seconds']:.1f} s"
+        )
+for degree in tet_degrees:
+    started = time.perf_counter()
+    sound = PressureAcoustics(
+        domain=box.volume, density=rho0, sound_speed=c0, frequency=1.0
+    )
+    modes = Simulation(
+        problem=Problem(
+            name="Rigid box",
+            geometry=box,
+            physics=(sound,),
+            boundary_conditions=(
+                AcousticNormalVelocity(boundary=walls.all, physics=sound, value=0.0),
+            ),
+        ),
+        mesh=tet_mesh,
+        numerics=Numerics(
+            spatial=FiniteElement(
+                element=Lagrange(order=degree), quadrature_order=2 * degree + 1
+            )
+        ),
+    ).solve_eigen(count=mode_count + 1, shift=1.0)
+    keep = np.flatnonzero(modes.frequencies.real > 1.0)[:mode_count]
+    tet_runs[degree] = dict(
+        modes=modes,
+        keep=keep,
+        f=modes.frequencies.real[keep],
+        dofs=modes.space.dof_count,
+        residual=np.max(modes.residuals[keep]),
+        seconds=time.perf_counter() - started,
+    )
+    run = tet_runs[degree]
+    print(
+        f"P{degree} tetrahedra:    {run['dofs']:6d} unknowns, "
+        f"max frequency error {np.max(np.abs(run['f'] / f_exact - 1)):.2e}, "
+        f"max pencil residual {run['residual']:.1e}, {run['seconds']:.1f} s"
+    )
+final, equal_cost = hex_runs[3, 2], {
+    1: hex_runs[1, 4],
+    2: hex_runs[2, 2],
+    4: hex_runs[4, 1],
+}
+
+# ## Comparison with the reference
+#
+# The twenty modes of the final mesh against the exact frequencies, next to three discretisations
+# with exactly the same number of unknowns (Q1 at $h=2.5$ cm, Q2 at $h=5$ cm, Q4 at $h=10$ cm) and
+# the unstructured P3 tetrahedra.
+
+print(
+    f"\nFinal mesh: Q3 hexahedra, h = 5 cm, {final['dofs']} unknowns; P3 tetrahedra: "
+    f"{tet_runs[3]['dofs']} unknowns; equal-cost comparison Q1/Q2/Q4 with {equal_cost[1]['dofs']} unknowns each"
+)
+print(
+    " #   (l,m,n)   type         exact [Hz]   Q3 [Hz]       rel. dev.  | Q1        Q2        Q4       | P3-tet"
+)
+for j in range(mode_count):
+    print(
+        f"{j + 1:2d}   {str(indices[j]):9s} {kind[np.count_nonzero(indices[j])]:11s} {f_exact[j]:10.4f}   "
+        f"{final['f'][j]:11.6f}   {final['f'][j] / f_exact[j] - 1:+.2e} | "
+        + "  ".join(f"{equal_cost[p]['f'][j] / f_exact[j] - 1:+.1e}" for p in (1, 2, 4))
+        + f" | {tet_runs[3]['f'][j] / f_exact[j] - 1:+.1e}"
+    )
+
+# **Mode shapes.** Each computed mode is sampled on a 25 x 18 x 13 grid of cell midpoints, on which
+# the exact cosine shapes are orthogonal to 1e-13, and compared with them through the squared
+# correlation, 1 for identical shapes. For a degenerate pair the solver may return any rotation of
+# the two shapes, so the squared correlations of the pair are added: that measures the fraction of
+# the computed mode that lies in the span of both exact shapes.
+
+shape = lambda lmn, points: np.prod(
+    np.cos(np.pi * np.asarray(lmn) * points / np.array((Lx, Ly, Lz))), axis=1
+)
+probe = np.column_stack(
+    [
+        g.ravel()
+        for g in np.meshgrid(
+            (np.arange(25) + 0.5) / 25 * Lx,
+            (np.arange(18) + 0.5) / 18 * Ly,
+            (np.arange(13) + 0.5) / 13 * Lz,
+            indexing="ij",
+        )
+    ]
+)
+exact_shapes = np.column_stack([shape(lmn, probe) for lmn in indices])
+exact_shapes = exact_shapes / np.linalg.norm(exact_shapes, axis=0)
+overlap = {}
+for label, run in (("Q3 hexahedra", final), ("P3 tetrahedra", tet_runs[3])):
+    computed = np.column_stack(
+        [np.asarray(run["modes"].evaluate(j, probe)).real for j in run["keep"]]
+    )
+    computed = computed / np.linalg.norm(computed, axis=0)
+    squares = (computed.T @ exact_shapes) ** 2
+    overlap[label] = np.array(
+        [squares[j][degenerate[j]].sum() for j in range(mode_count)]
+    )
+print(
+    "\nshape agreement, 1 - squared correlation with the exact shape (span of the pair where degenerate)"
+)
+for label, values in overlap.items():
+    print(
+        f"  {label:15s} worst of the 20 modes {1 - values.min():.1e}, median {np.median(1 - values):.1e}"
+    )
+
+# **Splitting of the degenerate pairs.** On the tensor-product hexahedral mesh the two members of a
+# pair stay degenerate; on the unstructured tetrahedra the discrete symmetry is broken and the pair
+# splits slightly - by much less than the discretisation error itself.
+
+for i in range(mode_count):
+    for j in range(i + 1, mode_count):
+        if degenerate[i, j]:
+            print(
+                f"pair {indices[i]}/{indices[j]} at {f_exact[j]:.3f} Hz: splitting Q3-hex "
+                f"{abs(final['f'][j] - final['f'][i]):.1e} Hz, P1/P2/P3-tet "
+                + ", ".join(
+                    f"{abs(tet_runs[p]['f'][j] - tet_runs[p]['f'][i]):.1e}"
+                    for p in tet_degrees
+                )
+                + " Hz"
+            )
+
+# **Mesh convergence and observed order.** Error measure: the largest relative frequency error over
+# the twenty modes. With $h$ halved the error should fall by $2^{2p}$, so the observed order of the
+# eigenvalue error is $2p$ (and that of the frequency as well, since $f\propto\sqrt\lambda$). The
+# observed order and the Richardson value of the highest of the twenty frequencies come from
+# OneSimulation's convergence estimate.
+
+print("\nConvergence of the largest relative frequency error over the 20 modes")
+for degree, levels in refinements.items():
+    errors = [np.max(np.abs(hex_runs[degree, k]["f"] / f_exact - 1)) for k in levels]
+    print(
+        f"Q{degree}: "
+        + "  ".join(f"h = {10 / k:.2f} cm: {e:.3e}" for k, e in zip(levels, errors))
+    )
+    if len(levels) > 2:
+        estimate = convergence(
+            [hex_runs[degree, k]["f"][-1] for k in levels], [0.1 / k for k in levels]
+        )
+        print(
+            f"     mode {indices[-1]}: observed order {estimate.order:.2f} (theory {2 * degree}), Richardson value "
+            f"{estimate.extrapolated:.6f} Hz, deviation from exact {estimate.extrapolated / f_exact[-1] - 1:+.1e}"
+        )
+    elif len(levels) > 1:
+        print(
+            f"     mode {indices[-1]}: change between the two meshes "
+            f"{abs(hex_runs[degree, levels[-1]]['f'][-1] / hex_runs[degree, levels[-2]]['f'][-1] - 1):.1e}"
+        )
+print(f"Total run time: {time.perf_counter() - start_time:.0f} s")
+
+# ## Figure
+#
+# Left: four computed pressure modes on the walls of the box, from the unstructured P3 tetrahedra;
+# teal and copper are opposite signs. Right: the largest frequency error against the cell size with
+# the $h^{2p}$ slopes, and the dispersion error over the twenty modes, which grows with frequency
+# and falls by orders of magnitude with the element degree.
+
+points = np.asarray(tet_mesh.coordinates)
+surface = np.asarray(tet_mesh.facets(walls.all))
+shown = [indices.index(lmn) for lmn in ((1, 0, 0), (1, 1, 0), (1, 1, 1), (3, 1, 1))]
+sizes = {
+    degree: np.array([0.1 / k for k in levels])
+    for degree, levels in refinements.items()
+}
+errors = {
+    degree: np.array(
+        [np.max(np.abs(hex_runs[degree, k]["f"] / f_exact - 1)) for k in levels]
+    )
+    for degree, levels in refinements.items()
+}
+fig = plots.figure(
+    layout=[["m0", "m1", "convergence"], ["m2", "m3", "dispersion"]], size=(19, 10)
+)
+for panel, j in zip(("m0", "m1", "m2", "m3"), shown):
+    pressure = np.asarray(
+        tet_runs[3]["modes"].evaluate(tet_runs[3]["keep"][j], points)
+    ).real
+    plots.trisurface(
+        points,
+        surface,
+        pressure / np.max(np.abs(pressure)),
+        colormap="diverging",
+        limits=(-1.0, 1.0),
+        camera=view,
+        label="p / max|p|",
+        title=f"Mode {indices[j]}, {kind[np.count_nonzero(indices[j])]}: {tet_runs[3]['f'][j]:.1f} Hz",
+        ax=fig[panel],
+    )
+plots.line(
+    y={
+        f"Q{degree} hexahedra": (sizes[degree], errors[degree])
+        for degree in refinements
+    },
+    reference={
+        f"Q{degree} hexahedra": (
+            sizes[degree],
+            errors[degree][0] * (sizes[degree] / sizes[degree][0]) ** (2 * degree),
+        )
+        for degree in refinements
+        if len(sizes[degree]) > 1
+    },
+    points={
+        f"P{degree} tetrahedra (unstructured)": (
+            [tet_size],
+            [np.max(np.abs(tet_runs[degree]["f"] / f_exact - 1))],
+        )
+        for degree in tet_degrees
+    },
+    markers=True,
+    scale="loglog",
+    xlabel="cell size h [m]",
+    ylabel="largest relative frequency error",
+    title="Mesh convergence (dashed: h^(2p))",
+    legend="lower right",
+    ax=fig["convergence"],
+)
+plots.line(
+    f_exact,
+    {
+        **{
+            f"Q{degree}, h = 10 cm ({hex_runs[degree, 1]['dofs']} unknowns)": np.abs(
+                hex_runs[degree, 1]["f"] / f_exact - 1
+            )
+            for degree in refinements
+        },
+        **{
+            f"Q3, h = 5 cm ({final['dofs']} unknowns)": np.abs(final["f"] / f_exact - 1)
+        },
+    },
+    markers=True,
+    scale="logy",
+    xlabel="exact frequency [Hz]",
+    ylabel="relative frequency error",
+    title="Dispersion error over the first 20 modes",
+    legend="lower right",
+    ax=fig["dispersion"],
+)
+plots.show()
+
+# ## Going further
+#
+# Make one wall absorbing: a locally reacting impedance adds a boundary term proportional to
+# $i\omega$ and turns the problem into a quadratic eigenproblem with complex frequencies whose
+# imaginary parts give the reverberation decay; `AcousticImpedance` with a complex-frequency law
+# carries it through the same study, and the quality factors come out of the result. Or replace the
+# box by a room with a non-rectangular floor plan in `rigid_box_acoustic_modes_geometry.py`: the
+# unstructured tetrahedral route above carries over unchanged, while the exact cosine modes no
+# longer exist and the mesh study becomes the reference.
